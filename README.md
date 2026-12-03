@@ -1,4 +1,6 @@
-# Nikkei 225 analysis
+# Nikkei 225 Stock Data Analysis
+
+日経225株価データ分析および可視化
 
 Forty years of Japan's main stock index: its trend, volatility, monthly returns and biggest falls, with an Excel report.
 
