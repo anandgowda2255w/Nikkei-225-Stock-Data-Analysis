@@ -1,0 +1,6 @@
+[theme]
+base = "light"
+primaryColor = "#c8321e"
+backgroundColor = "#ffffff"
+textColor = "#22201d"
+headingFontSizes = ["5rem", "1.9rem"]
