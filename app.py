@@ -41,5 +41,5 @@ dates = st.column_config.DateColumn(format="D MMM YYYY")
 st.dataframe(metrics.falls(close), hide_index=True, placeholder="Not yet", column_config={
     "Peak": dates, "Lowest": dates, "Recovered": dates, "Fall %": st.column_config.NumberColumn(format="%.1f%%")})
 
-st.download_button("Download the Excel report", make_report(close[start:]), f"nikkei225-{day:%Y-%m-%d}.xlsx", type="primary")
+st.download_button("Download the Excel report", make_report(close, start), f"nikkei225-{day:%Y-%m-%d}.xlsx", type="primary")
 st.caption("Closing values: Nikkei Inc., through [FRED](https://fred.stlouisfed.org/series/NIKKEI225). For learning, not investment advice.")
