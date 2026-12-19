@@ -19,7 +19,11 @@ with sync_playwright() as p:
         if name != "forecast":
             page.get_by_text(choice, exact=True).first.click()
         page.get_by_role("heading", name=title).first.wait_for()
-        page.wait_for_timeout(900)
+        if name in ("forecast", "ja"):
+            page.locator('[data-testid="stMetricValue"]').first.wait_for()
+        if name in ("forecast", "ja", "backtest", "drift", "market"):
+            page.locator("canvas").first.wait_for(state="attached")
+        page.wait_for_timeout(3500 if os.getenv("CAPTURE") else 900)
         assert not page.locator('[data-testid="stException"]').count()
         if name == "market":
             with page.expect_download() as download:

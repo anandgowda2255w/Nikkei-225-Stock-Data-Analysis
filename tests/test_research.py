@@ -70,3 +70,22 @@ def test_policy(monkeypatch):
 def test_positive_variance():
     with pytest.raises(ValueError):
         score(pd.DataFrame(dict(actual=[1], mean=[0], variance=[0])))
+
+
+def test_release_consistency():
+    import json
+    from nikkei.forecast import OUT, LOCK
+
+    r = json.loads((OUT / "metrics.json").read_text())
+    assert r["lock"] == LOCK["sha256"]
+    assert set(r["models"]) == {"Naive", "ARIMA", "LightGBM", "LSTM", "Chronos"}
+    assert len(r["drift"]) == 8
+    for name, m in r["models"].items():
+        assert m["test"]["n"] == 488 and m["validation"]["n"] == 246
+        assert np.isfinite(
+            [m["test"][k] for k in ("mae", "rmse", "qlike", "vol_mae")]
+        ).all()
+        costs = r["strategies"][name]
+        paths = [costs[str(b)]["net_pct"] for b in (0, 5, 10, 20)]
+        assert paths == sorted(paths, reverse=True)
+        assert len(costs["10"]["monthly"]) == 24
