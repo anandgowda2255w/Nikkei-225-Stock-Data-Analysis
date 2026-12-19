@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!app.py
+!nikkei/
+!nikkei/*.py
+!results/
+!results/*.json
+!.streamlit/
+!.streamlit/config.toml

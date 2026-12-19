@@ -1,18 +1,29 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, feature/forecast-mlops]
   pull_request:
-
 permissions:
   contents: read
-
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.13", cache: pip }
+        with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
-      - run: pytest
+      - run: python -m pytest -q
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: docker compose up --build -d --wait
+      - run: pip install playwright
+      - run: CHROME_PATH=$(which google-chrome) python scripts/browser.py
+      - if: failure()
+        run: docker compose logs --tail=60
+      - if: always()
+        run: docker compose down

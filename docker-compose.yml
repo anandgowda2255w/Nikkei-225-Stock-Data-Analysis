@@ -1,0 +1,15 @@
+services:
+  lab:
+    build: .
+    ports: ["127.0.0.1:8501:8501"]
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      MARKET_SOURCE: ${MARKET_SOURCE:-synthetic}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request;urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 4s
+      retries: 20
