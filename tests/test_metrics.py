@@ -40,3 +40,12 @@ def test_report_opens_in_excel():
     book = load_workbook(io.BytesIO(report.workbook(series(range(100, 500)))))
     assert book.sheetnames == ["Daily", "Monthly returns %", "Biggest falls"]
     assert len(book["Daily"]._charts) == 1
+
+
+def test_filtered_report_retains_indicator_history():
+    close = series(range(100, 500))
+    start = close.index[220]
+    daily = load_workbook(io.BytesIO(report.workbook(close, start)))["Daily"]
+    assert daily["A2"].value.date() == start.date()
+    assert daily["D2"].value == round(metrics.trend(close).loc[start, "200-day average"], 2)
+    assert daily["E2"].value == round(metrics.volatility(close).loc[start], 2)

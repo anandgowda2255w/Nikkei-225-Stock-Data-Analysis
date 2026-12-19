@@ -8,11 +8,13 @@ from openpyxl.formatting.rule import ColorScaleRule
 from . import metrics
 
 
-def workbook(close: pd.Series) -> bytes:
+def workbook(close: pd.Series, start=None) -> bytes:
     daily = metrics.trend(close).assign(**{"Volatility %": metrics.volatility(close)}).round(2)
+    daily = daily.loc[start:]
     daily.index = daily.index.date
-    returns = metrics.monthly_returns(close).round(1)
-    falls = metrics.falls(close).round({"Fall %": 1})
+    visible = close.loc[start:]
+    returns = metrics.monthly_returns(visible).round(1)
+    falls = metrics.falls(visible).round({"Fall %": 1})
     for column in ("Peak", "Lowest", "Recovered"):
         falls[column] = falls[column].dt.date
 
