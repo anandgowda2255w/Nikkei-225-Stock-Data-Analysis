@@ -1,0 +1,10 @@
+{
+  "sha256": "d141272f998977269207b080e5baa08f489b66da1e84da38961c7f5f21d696bd",
+  "source": "Nikkei Indexes daily data",
+  "start": "2019-01-04",
+  "validation": "2023-01-01",
+  "test": "2024-01-01",
+  "end": "2025-12-30",
+  "observations": 1707,
+  "protocol": "Expanding quarterly refit, daily one-step predictions. Fixed parameters. Zero and rolling 20-day second moment. No test selection. Delayed long/cash, 5 bp fee + 5 bp slippage per side."
+}

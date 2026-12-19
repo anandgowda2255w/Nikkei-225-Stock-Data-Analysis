@@ -2,3 +2,10 @@ __pycache__/
 .venv/
 .pytest_cache/
 /data/
+.env
+.env.*
+!.env.example
+deps/
+*.db*
+mlruns/
+.ruff_cache/
