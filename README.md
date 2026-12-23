@@ -14,7 +14,7 @@ From the repository root run `docker compose up`. Open [localhost:8501](http://l
 - **Market & Excel** opens on clearly labelled fictional values. Choose FRED for the original history since 1985 or upload an authorized UTF-8 CSV with date and close columns and at least 201 distinct valid observations. Select Naive or ARIMA to estimate the next trading session. The other three models run in the research pipeline. Changing this series never changes the locked benchmark.
 - **Guide** explains costs, variance scoring and drift in both languages.
 
-The original 50/200-day trend, 30-day volatility annualized with 245 sessions, monthly heatmap with red gains and blue losses, drawdown recovery dates and editable Excel report remain available. FRED uses a 12-hour disk cache and can serve an older copy on network failure. Check the displayed date. FRED returned HTTP 403 during development. No proprietary daily series is committed.
+The original 50/200-day trend, 30-day volatility annualized with 245 sessions, monthly heatmap with red gains and blue losses, drawdown recovery dates and editable Excel report remain available. FRED uses a 12-hour disk cache. When a download fails or the newest value is over 10 days old, the page says so. The Excel file has an About sheet naming the series and its source, so exported fictional values stay labelled. Uploads are limited to 5 MB and 50,000 rows. FRED returned HTTP 403 during development. No proprietary daily series is committed.
 
 ## Architecture
 
@@ -56,7 +56,7 @@ flowchart LR
 
 ## Execution and drift
 
-A positive prediction generated after close t enters at close t+1 and earns the following close-to-close return. Other signals stay in cash. There is no leverage or shorting. Initial entry and final liquidation incur costs. The reference cost is five basis points in fees plus five in slippage per side. Figures below are cumulative simulations over the test period.
+A positive prediction generated after close t enters at close t+1 and earns the following close-to-close return. The day the model forecast is therefore not itself traded: this is a cautious execution rule, not a test of the forecast on its own day. `simulate(..., delay=0)` in `nikkei/evaluate.py` runs that test once the local archive is rebuilt; it is not part of the published results. Other signals stay in cash. There is no leverage or shorting. Initial entry and final liquidation incur costs. The reference cost is five basis points in fees plus five in slippage per side. Figures below are cumulative simulations over the test period.
 
 | Signal | Zero cost | 10 bp per side | Max drawdown at 10 bp | One-way trades |
 |---|---:|---:|---:|---:|
@@ -73,7 +73,7 @@ A positive prediction generated after close t enters at close t+1 and earns the 
 
 ## Reproduce
 
-Use the [free CPU notebook](notebooks/walk_forward.ipynb) or a separate Python 3.12 environment with curl and libgomp. Notebook cells were syntax checked. Training ran locally. Use the archive only where permitted. A changed publisher response will stop the fingerprint check. Keep the holdout fixed.
+Use the [free CPU notebook](notebooks/walk_forward.ipynb) or a separate Python 3.12 environment with curl and libgomp. Notebook cells were syntax checked. Training ran locally. Use the archive only where permitted. A changed publisher response will stop the fingerprint check. Keep the holdout fixed. The training packages are frozen at the measured versions, some with published security advisories: use a separate environment.
 
 ```sh
 pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu

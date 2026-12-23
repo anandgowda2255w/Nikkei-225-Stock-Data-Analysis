@@ -28,6 +28,10 @@ def test_delay_and_costs():
     assert simulate(f, 10)["net_pct"] == pytest.approx((0.999**2 - 1) * 100)
     assert simulate(f, 10)["turnover"] == 2
     assert simulate(f, 0, True)["net_pct"] > 0
+    # without the delay the first forecast earns its own day
+    assert simulate(f, 0, delay=0)["net_pct"] == pytest.approx((np.exp(0.5) - 1) * 100)
+    with pytest.raises(ValueError):
+        simulate(f, delay=-1)
 
 
 def test_drift():

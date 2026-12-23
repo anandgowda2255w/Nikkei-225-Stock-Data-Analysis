@@ -25,13 +25,22 @@ def score(frame):
     )
 
 
-def simulate(frame, bps=10, buy=False):
+def simulate(frame, bps=10, buy=False, delay=1):
+    """Long or cash on the sign of the forecast.
+
+    A row holds the forecast for its own day, made at the previous close. ``delay=1`` (the published
+    results) trades one close later than that, so the forecast for day t earns the return of day t+1.
+    This is a caution against acting on a price that is not known in time, not a test of the forecast
+    on its own day: ``delay=0`` is that test, and assumes trading at the very close the forecast uses.
+    """
+    if delay < 0:
+        raise ValueError("A negative delay would trade on the future")
     if not 0 <= bps <= 100:
         raise ValueError("Expected one-way costs in basis points")
     pos = (
         np.ones(len(frame))
         if buy
-        else (frame["mean"].shift(1, fill_value=0).to_numpy() > 0).astype(float)
+        else (frame["mean"].shift(delay, fill_value=0).to_numpy() > 0).astype(float)
     )
     change = np.abs(np.diff(np.r_[0, pos]))
     change[-1] += pos[-1]

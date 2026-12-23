@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-OUT = Path("results")
+OUT = Path(__file__).resolve().parents[1] / "results"
 LOCK = json.loads((OUT / "lock.json").read_text())
 HISTORY = 64
 

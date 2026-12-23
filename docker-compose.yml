@@ -1,6 +1,7 @@
 services:
   lab:
     build: .
+    restart: unless-stopped
     ports: ["127.0.0.1:8501:8501"]
     environment:
       LLM_API_KEY: ${LLM_API_KEY:-}

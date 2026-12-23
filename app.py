@@ -58,8 +58,8 @@ if page == L("Forecast lab", "予測評価"):
     c.metric(L("Lowest QLIKE · ARIMA", "最小QLIKE · ARIMA"), f"{f.qlike.min():.3f}")
     st.info(
         L(
-            "LSTM reduced return MAE by just 0.0047 percentage points versus zero. That small gap does not establish a trading edge.",
-            "LSTMのMAE改善はゼロ予測比で約0.0047ポイントです。売買の優位性を示すものではありません。",
+            "LSTM reduced return MAE by just 0.0047 percentage points versus zero in 2024–25, and was worse than zero in the 2023 validation year. There is no demonstrated edge.",
+            "LSTMのMAE改善は2024–25年にゼロ予測比で約0.0047ポイントで、2023年の検証期間ではゼロ予測を下回りました。優位性は確認できていません。",
         )
     )
     st.subheader(L("Walk-forward comparison", "ウォークフォワード比較"))
@@ -112,8 +112,8 @@ elif page == L("Backtest", "バックテスト"):
     rows = {k: v[str(cost)] for k, v in r["strategies"].items()}
     st.caption(
         L(
-            "2024–25 · long or cash · signal at close, execute next close · fees and slippage included",
-            "2024–25年 · 買いまたは現金 · 翌終値で約定 · 手数料とスリッページ込み",
+            "2024–25 · long or cash · signal at close, execute next close, so the day the model forecast is not itself traded · fees and slippage included",
+            "2024–25年 · 買いまたは現金 · 翌終値で約定（予測対象日そのものの値動きは取引に含まれません） · 手数料とスリッページ込み",
         )
     )
     chart = pd.DataFrame({k: v["monthly"] for k, v in rows.items()})
@@ -157,7 +157,8 @@ elif page == L("Guide", "解説"):
     )
     st.write(guide.TOPICS[topic][2 + int(ja)])
     if st.button(L("Check with configured model", "設定モデルで確認")):
-        answer, source = guide.explain(topic, ja)
+        # remembered, so repeated clicks do not run up a hosted model bill
+        answer, source = st.cache_data(ttl=600, show_spinner=False)(guide.explain)(topic, ja)
         st.info(source + " · " + answer)
 else:
     mode = st.radio(
@@ -174,6 +175,13 @@ else:
             close = data.valid(data.clean(upload.getvalue().decode("utf-8-sig")))
         elif mode == "FRED":
             close = st.cache_data(ttl=3600)(data.load)()
+            if close.attrs.get("download_failed") or data.is_old(close):
+                st.warning(
+                    L(
+                        f"FRED could not provide newer values. This copy ends on {close.index[-1]:%Y-%m-%d}.",
+                        f"FREDから新しい値を取得できませんでした。{close.index[-1]:%Y-%m-%d}までのデータです。",
+                    )
+                )
         else:
             close = data.synthetic()
             st.warning(
@@ -245,6 +253,13 @@ else:
     st.dataframe(metrics.falls(close), hide_index=True)
     st.download_button(
         L("Download Excel", "Excelを保存"),
-        report.workbook(close, start),
+        report.workbook(
+            close,
+            start,
+            *{
+                "CSV": ("Uploaded series", "CSV file uploaded by the user"),
+                "FRED": ("Nikkei 225", "FRED series NIKKEI225, Nikkei Inc."),
+            }.get(mode, ("Fictional demo data", "Synthetic values made up for the demo. Not real prices.")),
+        ),
         f"nikkei-{mode.split()[0]}-{day.date()}.xlsx",
     )

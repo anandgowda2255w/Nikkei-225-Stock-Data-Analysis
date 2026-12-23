@@ -1,3 +1,5 @@
+# Frozen at the versions that produced results/. Several have published security advisories, so use a
+# separate environment and only the model named in the README. The app and its container never install these.
 -r requirements.txt
 torch==2.8.0
 lightgbm==4.7.0

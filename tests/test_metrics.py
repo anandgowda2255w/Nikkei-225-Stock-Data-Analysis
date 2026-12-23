@@ -38,8 +38,48 @@ def test_steady_growth_has_no_volatility():
 
 def test_report_opens_in_excel():
     book = load_workbook(io.BytesIO(report.workbook(series(range(100, 500)))))
-    assert book.sheetnames == ["Daily", "Monthly returns %", "Biggest falls"]
+    assert book.sheetnames == ["Daily", "Monthly returns %", "Biggest falls", "About"]
     assert len(book["Daily"]._charts) == 1
+
+
+def test_report_names_its_source():
+    book = load_workbook(io.BytesIO(report.workbook(series(range(100, 500)), None, "Fictional demo data", "Not real")))
+    about = {row[0].value: row[1].value for row in book["About"].iter_rows(min_row=2)}
+    assert about["Series"] == "Fictional demo data" and about["Source"] == "Not real"
+    assert about["Last date"] == "2025-02-03"
+
+
+def test_failed_download_uses_and_flags_the_old_copy(monkeypatch, tmp_path):
+    cache = tmp_path / "n.csv"
+    data.synthetic().to_csv(cache)
+    monkeypatch.setattr(data, "CACHE", cache)
+    assert not data.load().attrs["download_failed"]
+    monkeypatch.setattr(data, "MAX_AGE", -1)
+
+    def fail(*args, **kwargs):
+        raise data.requests.ConnectionError
+
+    monkeypatch.setattr(data.requests, "get", fail)
+    close = data.load()
+    assert close.attrs["download_failed"] and len(close) > 201
+    assert data.is_old(close, "2026-02-01") and not data.is_old(close, "2026-01-05")
+
+
+def test_error_page_never_replaces_the_copy(monkeypatch, tmp_path):
+    cache = tmp_path / "n.csv"
+    data.synthetic().to_csv(cache)
+    before = cache.read_bytes()
+    monkeypatch.setattr(data, "CACHE", cache)
+    monkeypatch.setattr(data, "MAX_AGE", -1)
+    page = type("R", (), {"text": "<html>blocked</html>", "raise_for_status": lambda self: None})()
+    monkeypatch.setattr(data.requests, "get", lambda *a, **k: page)
+    assert data.load().attrs["download_failed"] and cache.read_bytes() == before
+
+
+def test_too_many_rows(monkeypatch):
+    monkeypatch.setattr(data, "MAX_ROWS", 300)
+    with pytest.raises(ValueError):
+        data.valid(data.synthetic())
 
 
 def test_filtered_report_retains_indicator_history():
