@@ -190,6 +190,9 @@ else:
                     "合成データ。実際の株価ではありません。",
                 )
             )
+    except data.CsvError as e:
+        st.error(L(str(e), f"CSVを読み取れません。date列とclose列を確認してください。（{e}）"))
+        st.stop()
     except Exception:
         st.error(
             L(

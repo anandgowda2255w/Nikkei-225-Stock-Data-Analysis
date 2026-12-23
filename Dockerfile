@@ -6,6 +6,8 @@ COPY app.py .
 COPY nikkei nikkei
 COPY results results
 COPY .streamlit .streamlit
+# Files keep the permissions they had when copied, which may exclude the lab user
+RUN chmod -R a+rX app.py nikkei results .streamlit
 ENV STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
 USER lab
 EXPOSE 8501

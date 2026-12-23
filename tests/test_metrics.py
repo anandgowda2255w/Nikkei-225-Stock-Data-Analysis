@@ -1,4 +1,8 @@
 import io
+import os
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 import pytest
@@ -14,6 +18,82 @@ def series(values, start="2024-01-01", freq="D"):
 def test_closed_days_are_dropped():
     close = data.clean("observation_date,NIKKEI225\n2024-01-04,100\n2024-01-05,\n2024-01-06,.\n2024-01-07,110\n")
     assert close.tolist() == [100, 110]
+
+
+def ohlc(header, row, n=201):
+    days = pd.date_range("2025-01-01", periods=n)
+    return "\n".join([header, *(row(i, f"{d:%Y-%m-%d}") for i, d in enumerate(days))])
+
+
+@pytest.mark.parametrize("text", [
+    ohlc("date,close", lambda i, d: f"{d},{101 + i}"),
+    ohlc("date,open,close", lambda i, d: f"{d},{11 + i},{101 + i}"),
+    ohlc("close,volume,date,open", lambda i, d: f"{101 + i},7,{d},{11 + i}"),
+    ohlc("Date, Open, Close ", lambda i, d: f"{d}, {11 + i}, {101 + i}"),
+    "\ufeff" + ohlc("date,open,close", lambda i, d: f"{d},{11 + i},{101 + i}"),
+    ohlc("observation_date,NIKKEI225", lambda i, d: f"{d},{101 + i}")])
+def test_the_closing_price_is_found_by_name(text):
+    close = data.valid(data.clean(text))
+    assert close.iloc[0] == 101 and close.iloc[-1] == 301
+    daily = load_workbook(io.BytesIO(report.workbook(close)))["Daily"]
+    assert daily.cell(daily.max_row, 2).value == 301
+
+
+@pytest.mark.parametrize("text, problem", [
+    ("date,open,high\n2025-01-01,1,2", "no close"),
+    ("day,close\n2025-01-01,1", "no date"),
+    ("date,close,close\n2025-01-01,1,2", "more than one close"),
+    ("date,close,nikkei225\n2025-01-01,1,2", "more than one close"),
+    ("date,close\n2025-01-01,1\n2025-01-02,abc", "Row 3"),
+    ("date,close\nsoon,1", "Row 2"),
+    ("<html>blocked</html>", "no date")])
+def test_unclear_files_say_what_is_wrong(text, problem):
+    with pytest.raises(data.CsvError, match=problem):
+        data.clean(text)
+
+
+def test_duplicate_days_are_refused():
+    with pytest.raises(data.CsvError, match="more than once"):
+        data.valid(data.clean(ohlc("date,close", lambda i, d: f"{d},5") + "\n2025-01-01,6"))
+
+
+@pytest.fixture
+def fred(monkeypatch, tmp_path):
+    """A stale copy, and a download whose reply the test chooses."""
+    monkeypatch.setattr(data, "CACHE", tmp_path / "n.csv")
+    data.synthetic().to_csv(data.CACHE)
+    old = time.time() - 2 * data.MAX_AGE
+    os.utime(data.CACHE, (old, old))
+    fresh = ohlc("observation_date,NIKKEI225", lambda i, d: f"{d},{101 + i}")
+    reply = type("R", (), {"text": fresh, "raise_for_status": lambda self: None})()
+    monkeypatch.setattr(data.requests, "get", lambda *a, **k: reply)
+    return reply
+
+
+def test_many_refreshes_at_once(fred, monkeypatch, tmp_path):
+    ready = threading.Barrier(8)
+    reply = data.requests.get()
+
+    def together(*args, **kwargs):
+        ready.wait(10)
+        return reply
+
+    monkeypatch.setattr(data.requests, "get", together)
+    with ThreadPoolExecutor(8) as pool:
+        series = list(pool.map(lambda _: data.load(), range(8)))
+    assert all(s.iloc[-1] == 301 and not s.attrs["download_failed"] for s in series)
+    assert [p.name for p in tmp_path.iterdir()] == ["n.csv"]
+
+
+def test_a_failed_write_keeps_the_last_copy(fred, monkeypatch, tmp_path):
+    before = data.CACHE.read_bytes()
+
+    def full(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(data.os, "replace", full)
+    assert data.load().attrs["download_failed"]
+    assert data.CACHE.read_bytes() == before and [p.name for p in tmp_path.iterdir()] == ["n.csv"]
 
 
 def test_falls_find_the_peak_the_low_and_the_recovery():
